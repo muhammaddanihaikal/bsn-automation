@@ -14,7 +14,7 @@ class LoginPage(BasePage):
 
         # locator login form
         self.email = self.page.get_by_role("textbox", name="Email")
-        self.password = self.page.get_by_role("textbox", name="Password")
+        self.password = self.page.get_by_role("textbox", name="Kata Sandi")
         self.login_button = self.page.get_by_role("button", name="Masuk ke Akun BSN")
 
         # locator konfirmasi OTP
@@ -36,7 +36,7 @@ class LoginPage(BasePage):
         self.otp_6 = self.page.get_by_role(
             "textbox", name="Please enter OTP character 6"
         )
-        self.lanjutkan_btn = self.page.get_by_role("button", name="Lanjutkan")
+        self.lanjutkan_btn = self.page.get_by_role("button", name="Verify")
         self.kirim_ulang_kode_btn = self.page.get_by_role(
             "button", name="Kirim ulang kode"
         )

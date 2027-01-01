@@ -1,21 +1,24 @@
 import os
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import Browser, Page, Playwright
 
 from config import (
+    BASE_URL_EXTERNAL,
     BASE_URL_INTERNAL,
     HEADLESS,
     INTERNAL_SUPERADMIN_EMAIL,
     INTERNAL_SUPERADMIN_PASSWORD,
+    INTERNAL_SUPERADMIN_TOTP_SECRET,
 )
-from helpers.mailpit import get_otp
+from helpers.totp import get_totp
 from pages.internal.login_page import LoginPage
 
 # Konfigurasi konstanta & environment guard
 AUTH_FILE = ".auth/internal_state.json"
 DASHBOARD_URL = f"{BASE_URL_INTERNAL}/internal/dashboard"
-SAFE_DOMAINS = ["sandbox.zegen.app", "localhost", "127.0.0.1"]
+SAFE_HOSTS = ["terasrumah-sandbox.zegen.app", "localhost", "127.0.0.1"]
 
 
 # =========================================================================
@@ -26,9 +29,9 @@ SAFE_DOMAINS = ["sandbox.zegen.app", "localhost", "127.0.0.1"]
 @pytest.fixture(scope="session", autouse=True)
 def guard_environment(base_url: str):
     """Mencegah script berjalan di luar domain sandbox/localhost."""
-    assert any(domain in base_url for domain in SAFE_DOMAINS), (
-        f"URL tidak aman: {base_url}"
-    )
+    # Alamat dari .env ikut dicek karena itulah yang dibuka browser
+    for url in (base_url, BASE_URL_INTERNAL, BASE_URL_EXTERNAL):
+        assert urlparse(url).hostname in SAFE_HOSTS, f"URL tidak aman: {url}"
 
 
 @pytest.fixture(scope="session")
@@ -55,8 +58,8 @@ def global_login_internal(playwright: Playwright):
     login_page.open()
     login_page.login(INTERNAL_SUPERADMIN_EMAIL, INTERNAL_SUPERADMIN_PASSWORD)
 
-    # 2. Ambil OTP Mailpit & submit form OTP
-    otp = get_otp(INTERNAL_SUPERADMIN_EMAIL)
+    # 2. Buat kode Authenticator (TOTP) & submit form OTP
+    otp = get_totp(INTERNAL_SUPERADMIN_TOTP_SECRET)
     login_page.fill_otp(otp)
 
     # 3. Tunggu mendarat di dashboard & simpan session

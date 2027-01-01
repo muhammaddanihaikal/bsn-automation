@@ -1,0 +1,63 @@
+{
+  "step_1_informasi": {
+    "developer": "PT Griya Nusantara Jaya",
+    "asset_type": "Rumah",
+    "project": "Griya Nusantara Residence",
+    "cluster": "Cluster Cendana",
+    "unit_type": "Tipe 45/90",
+    "stock_unit": "10",
+    "subsidi": false,
+    "land_area": "90",
+    "floors": "1",
+    "bedrooms": "3",
+    "bathrooms": "2",
+    "description": "[AUTO-QA] Rumah 3 kamar tidur di Cluster Cendana, siap huni"
+  },
+  "step_2_harga": {
+    "price": "765000000",
+    "promo_coret": false,
+    "persen_dp": "5"
+  },
+  "step_3_galeri": {
+    "images": [
+      "data/images/aset rumah baru/01_tampak_depan.png",
+      "data/images/aset rumah baru/02_living_room.png",
+      "data/images/aset rumah baru/03_dapur.png",
+      "data/images/aset rumah baru/04_kamar_tidur.png",
+      "data/images/aset rumah baru/05_denah_maple_garden.png"
+    ],
+    "categories": [
+      "Fasad Depan / Eksterior Utama",
+      "Interior / Ruang Tamu",
+      "Interior / Dapur",
+      "Interior / Kamar Tidur",
+      "Denah / Site Plan"
+    ]
+  },
+  "step_4_legalitas": {
+    "dokumen": [
+      { "nama": "Akta Jual Beli", "file": "data/documents/akta_jual_beli.pdf" },
+      { "nama": "Akta Kuasa Menjual", "file": "data/documents/akta_kuasa_menjual.pdf" }
+    ]
+  },
+  "step_5_lokasi": {
+    "alamat_lengkap": "Jl. Cendana Raya Blok A No. 7",
+    "provinsi": "JAWA BARAT",
+    "kota": "KABUPATEN BOGOR",
+    "kecamatan": "CIBINONG",
+    "kelurahan": "PAKANSARI",
+    "kode_pos": "16915",
+    "koordinat": "-6.482700, 106.848800",
+    "destinasi": []
+  },
+  "step_6_fasilitas": {
+    "lebar_jalan": "8",
+    "arah_mata_angin": "Utara",
+    "daya_listrik": "2.200 VA",
+    "sumber_air": "PDAM Tirta Kahuripan",
+    "fasilitas_unit": ["Kamar Tidur", "Kamar Mandi", "Ruang Tamu", "Dapur"],
+    "fasilitas_kawasan": ["Garasi / Area Parkir", "Keamanan 24 Jam"],
+    "pilih_semua_unit": false,
+    "pilih_semua_kawasan": false
+  }
+}

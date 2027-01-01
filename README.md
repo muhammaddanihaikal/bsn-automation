@@ -17,6 +17,17 @@ uv sync
 uv run playwright install chromium
 ```
 
+Login Internal memakai Authenticator, jadi `INTERNAL_SUPERADMIN_TOTP_SECRET` di `.env` wajib diisi.
+
+## Test Alur E2E-001 (Aset Baru sampai tayang)
+
+```bash
+# Jalankan dari folder utama repo. Tiap run membuat 1 aset [AUTO-QA] di sandbox.
+uv run pytest tests/e2e/test_e2e_001_aset_baru_tayang.py -s -v
+```
+
+Status tiap langkah dan screenshot tersimpan di `hasil/E2E-001/<tanggal-jam>/`.
+
 ## Jalankan Test
 
 ```bash

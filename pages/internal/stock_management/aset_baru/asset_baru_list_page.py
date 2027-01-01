@@ -1,4 +1,4 @@
-from playwright.sync_api import Page
+from playwright.sync_api import Locator, Page
 
 from pages.base_page import BasePage
 
@@ -31,6 +31,11 @@ class AssetBaruListPage(BasePage):
         # Pakai tr.ant-table-row karena AntD punya hidden .ant-table-measure-row di baris 0
         self.table_rows = self.page.locator("tr.ant-table-row")
 
+        # === 4. POPUP PUBLISH / HENTIKAN TAYANG (satu testid untuk keduanya) ===
+        self.publish_confirm_btn = self.page.get_by_test_id(
+            "aset-baru-publish-confirm-button"
+        )
+
     def click_input_aset_baru(self):
         """Klik tombol '+ Input Aset Baru' untuk membuka form wizard."""
         self.input_aset_baru_btn.click()
@@ -45,5 +50,26 @@ class AssetBaruListPage(BasePage):
 
     def search_aset(self, keyword: str):
         """Mencari aset berdasarkan nama, kode, atau lokasi."""
-        # TODO: Dani implementasikan aksi ketik dan enter pencarian
-        pass
+        self.search_input.fill(keyword)
+
+    def row_aset(self, kode: str) -> Locator:
+        """Baris tabel milik satu kode aset."""
+        # Cocok persis agar potongan kode tidak menunjuk baris aset lain
+        return self.table_rows.filter(has=self.page.get_by_text(kode, exact=True))
+
+    def publish_switch(self, kode: str) -> Locator:
+        """Sakelar Status Publish di baris aset."""
+        return self.row_aset(kode).locator("[data-testid$='-publish-switch']")
+
+    def toggle_publish(self, kode: str):
+        """Publish atau hentikan tayang lewat sakelar, lalu konfirmasi popup."""
+        self.publish_switch(kode).click()
+        self.publish_confirm_btn.click()
+
+    def hentikan_tayang_bila_aktif(self, kode: str):
+        """Hentikan tayang hanya kalau aset masih aktif."""
+        switch = self.publish_switch(kode)
+        switch.wait_for()
+        if switch.get_attribute("aria-checked") == "true":
+            self.toggle_publish(kode)
+            self.row_aset(kode).locator("[role='switch'][aria-checked='false']").wait_for()

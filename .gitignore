@@ -19,3 +19,6 @@ __pycache__/
 
 # Graphify output
 graphify-out/
+
+# Bukti hasil test alur (screenshot per eksekusi)
+hasil/

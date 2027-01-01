@@ -5,8 +5,9 @@ from config import (
     BASE_URL_INTERNAL,
     INTERNAL_SUPERADMIN_EMAIL,
     INTERNAL_SUPERADMIN_PASSWORD,
+    INTERNAL_SUPERADMIN_TOTP_SECRET,
 )
-from helpers.mailpit import get_otp
+from helpers.totp import get_totp
 from pages.internal.dashboard.dashboard_page import DashboardPage
 from pages.internal.login_page import LoginPage
 
@@ -22,7 +23,7 @@ class TestAuthInternal:
 
         # 2. Act
         login_page.login(INTERNAL_SUPERADMIN_EMAIL, INTERNAL_SUPERADMIN_PASSWORD)
-        otp = get_otp(INTERNAL_SUPERADMIN_EMAIL)
+        otp = get_totp(INTERNAL_SUPERADMIN_TOTP_SECRET)
         login_page.fill_otp(otp)
 
         # 3. Assert

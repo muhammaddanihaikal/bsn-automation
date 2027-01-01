@@ -1,6 +1,7 @@
+import re
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from pages.base_page import BasePage
 
@@ -104,35 +105,31 @@ class CreateAssetBaruPage(BasePage):
     # ACTION METHODS
     # =========================================================================
 
-    def fill_step_1_informasi(self, data: dict):
-        """Mengisi data informasi dasar aset pada Langkah 1."""
+    def pilih_opsi(self, select: Locator, teks: str):
+        """Pilih satu opsi dropdown, lewat kotak Cari bila tersedia."""
         dropdown = self.page.locator(
             ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
         )
-
-        # 1. Pilih Developer
-        self.developer_select.click()
-        dropdown.get_by_text(data["developer"]).click()
+        select.click()
+        dropdown.wait_for()
+        # Daftar opsi di-virtualisasi, jadi opsi di bawah baru muncul setelah dicari
+        search = dropdown.get_by_placeholder("Cari...")
+        if search.count():
+            search.fill(teks)
+        # Cocokkan dari awal agar "JAWA BARAT" tidak ikut memilih nama yang lebih panjang
+        dropdown.locator(".ant-select-item-option").filter(
+            has_text=re.compile(rf"^{re.escape(teks)}($| \()")
+        ).click()
         dropdown.wait_for(state="hidden")
 
-        # 2. Pilih Tipe Aset
-        self.asset_type_select.click()
-        dropdown.get_by_text(data["asset_type"], exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # 3. Pilih Proyek & Klaster
-        self.project_select.click()
-        dropdown.get_by_text(data["project"]).click()
-        dropdown.wait_for(state="hidden")
-
-        self.cluster_select.click()
-        dropdown.get_by_text(data["cluster"]).click()
-        dropdown.wait_for(state="hidden")
-
-        # 4. Pilih Tipe Unit
-        self.unit_type_select.click()
-        # Pakai .nth(1) karena teks tipe unit juga muncul di elemen lain pada DOM
-        self.page.get_by_text(data["unit_type"]).nth(1).click()
+    def fill_step_1_informasi(self, data: dict):
+        """Mengisi data informasi dasar aset pada Langkah 1."""
+        # 1-4. Pilih dropdown berurutan karena tiap pilihan mengisi opsi berikutnya
+        self.pilih_opsi(self.developer_select, data["developer"])
+        self.pilih_opsi(self.asset_type_select, data["asset_type"])
+        self.pilih_opsi(self.project_select, data["project"])
+        self.pilih_opsi(self.cluster_select, data["cluster"])
+        self.pilih_opsi(self.unit_type_select, data["unit_type"])
 
         # 5. Isi Stok Unit & Subsidi
         self.stock_unit_input.fill(data["stock_unit"])
@@ -177,40 +174,19 @@ class CreateAssetBaruPage(BasePage):
             state="visible"
         )
 
-        # 3. Atur kategori foto kartu ke-2 s/d ke-5 secara manual satu per satu
-        # Mulai index [1] karena index [0] default sudah terisi 'Fasad Depan / Eksterior Utama'
-        selects = self.page.locator(".ant-select").all()
-        dropdown = self.page.locator(
-            ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
-        )
-
-        # Card 2 (Index 1): Interior / Ruang Tamu
-        selects[1].click()
-        dropdown.get_by_text("Interior / Ruang Tamu", exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Card 3 (Index 2): Interior / Dapur
-        selects[2].click()
-        dropdown.get_by_text("Interior / Dapur", exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Card 4 (Index 3): Interior / Kamar Tidur
-        selects[3].click()
-        dropdown.get_by_text("Interior / Kamar Tidur", exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Card 5 (Index 4): Denah / Site Plan
-        selects[4].click()
-        dropdown.get_by_text("Denah / Site Plan", exact=True).click()
-        dropdown.wait_for(state="hidden")
+        # 3. Atur kategori kartu ke-2 dst (kartu pertama otomatis Fasad Depan)
+        selects = self.page.locator(".ant-select")
+        for index, kategori in enumerate(data["categories"][1:], start=1):
+            self.pilih_opsi(selects.nth(index), kategori)
 
         # 4. Klik tombol Selanjutnya untuk lanjut ke Langkah 4
         self.selanjutnya_btn.click()
 
     def upload_dokumen_legalitas(self, nama_dokumen: str, file_path: str):
         """Mengunggah berkas PDF ke kotak dokumen tertentu menggunakan Scoped Locator dan Smart Timeout."""
-        card = (
-            self.page.locator(".rounded-lg.border").filter(has_text=nama_dokumen).first
+        # Pakai data-testid karena class kartu berubah tiap ganti desain
+        card = self.page.locator("[data-testid^='aset-baru-legalitas-doc-']").filter(
+            has_text=nama_dokumen
         )
         # 1. Centang checkbox dokumen
         card.locator("input[type='checkbox']").check()
@@ -239,12 +215,7 @@ class CreateAssetBaruPage(BasePage):
         self.destinasi_modal_access_point_input.fill(data["access_point"])
 
         # 2. Pilih kategori destinasi
-        self.destinasi_modal_category_select.click()
-        dropdown = self.page.locator(
-            ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
-        )
-        dropdown.get_by_text(data["category"], exact=True).click()
-        dropdown.wait_for(state="hidden")
+        self.pilih_opsi(self.destinasi_modal_category_select, data["category"])
 
         # 3. Isi koordinat, jarak (km), dan durasi (menit)
         self.destinasi_modal_coordinate_input.fill(data["coordinate"])
@@ -260,34 +231,15 @@ class CreateAssetBaruPage(BasePage):
         # 1. Isi Alamat Lengkap
         self.alamat_input.fill(data["alamat_lengkap"])
 
-        # 2. Dropdown Bertingkat Wilayah dengan Smart Wait
-        # Child dropdown disabled sebelum parent dipilih; opsi wilayah JSON wajib HURUF KAPITAL
-        dropdown = self.page.locator(
-            ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
-        )
-
-        # Pilih Provinsi
-        self.provinsi_select.click()
-        dropdown.get_by_text(data["provinsi"], exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Pilih Kota / Kabupaten (menunggu enabled)
-        expect(self.kota_select).to_be_enabled()
-        self.kota_select.click()
-        dropdown.get_by_text(data["kota"], exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Pilih Kecamatan (menunggu enabled)
-        expect(self.kecamatan_select).to_be_enabled()
-        self.kecamatan_select.click()
-        dropdown.get_by_text(data["kecamatan"], exact=True).click()
-        dropdown.wait_for(state="hidden")
-
-        # Pilih Kelurahan (menunggu enabled)
-        expect(self.kelurahan_select).to_be_enabled()
-        self.kelurahan_select.click()
-        dropdown.get_by_text(data["kelurahan"], exact=True).click()
-        dropdown.wait_for(state="hidden")
+        # 2. Dropdown bertingkat: anak terkunci sebelum induk dipilih, opsi wilayah HURUF KAPITAL
+        for select, teks in (
+            (self.provinsi_select, data["provinsi"]),
+            (self.kota_select, data["kota"]),
+            (self.kecamatan_select, data["kecamatan"]),
+            (self.kelurahan_select, data["kelurahan"]),
+        ):
+            expect(select).to_be_enabled()
+            self.pilih_opsi(select, teks)
 
         # 3. Isi Kode Pos dan Koordinat Peta
         self.kode_pos_input.fill(data["kode_pos"])
@@ -306,23 +258,16 @@ class CreateAssetBaruPage(BasePage):
         # 1. Spesifikasi akses jalan, arah hadap, daya listrik, dan air
         self.lebar_jalan_input.fill(str(data["lebar_jalan"]))
 
-        self.arah_mata_angin_select.click()
-        cardinal_dropdown = self.page.locator(
-            ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
-        )
-        cardinal_dropdown.get_by_text(data["arah_mata_angin"], exact=True).click()
-        cardinal_dropdown.wait_for(state="hidden")
-
-        self.daya_listrik_select.click()
-        power_dropdown = self.page.locator(
-            ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
-        )
-        power_dropdown.get_by_text(data["daya_listrik"], exact=True).click()
-        power_dropdown.wait_for(state="hidden")
+        self.pilih_opsi(self.arah_mata_angin_select, data["arah_mata_angin"])
+        self.pilih_opsi(self.daya_listrik_select, data["daya_listrik"])
 
         self.sumber_air_input.fill(data["sumber_air"])
 
-        # 2. Aktifkan saklar Pilih Semua lalu submit
+        # 2. Pilih fasilitas tertentu (kartu fasilitas berperan sebagai button)
+        for nama in data.get("fasilitas_unit", []) + data.get("fasilitas_kawasan", []):
+            self.page.get_by_role("button").filter(has_text=nama).click()
+
+        # 3. Aktifkan saklar Pilih Semua lalu submit
         if data.get("pilih_semua_unit", True):
             self.pilih_semua_unit_switch.click()
         if data.get("pilih_semua_kawasan", True):
