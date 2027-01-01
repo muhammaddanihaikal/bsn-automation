@@ -61,6 +61,17 @@ class AssetBaruListPage(BasePage):
         """Sakelar Status Publish di baris aset."""
         return self.row_aset(kode).locator("[data-testid$='-publish-switch']")
 
+    def pantau_publish(self) -> list:
+        """Kumpulkan permintaan publish/hentikan tayang agar jawabannya bisa ditunggu."""
+        permintaan = []
+        self.page.on(
+            "request",
+            lambda r: permintaan.append(r)
+            if r.method == "PATCH" and r.url.endswith("/publish")
+            else None,
+        )
+        return permintaan
+
     def toggle_publish(self, kode: str):
         """Publish atau hentikan tayang lewat sakelar, lalu konfirmasi popup."""
         self.publish_switch(kode).click()

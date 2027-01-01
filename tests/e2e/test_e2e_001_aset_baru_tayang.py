@@ -52,20 +52,29 @@ def catatan():
 @pytest.fixture
 def aset_dibuat(logged_in_internal: Page, pengunjung: Page):
     """Catat aset yang dibuat; pastikan tidak tertinggal tayang walau tes gagal."""
+    list_page = AssetBaruListPage(logged_in_internal)
+    permintaan = list_page.pantau_publish()
     aset = {}
     yield aset
     # Jaring pengaman: setelah sempat publish, status akhir dicek di Internal dan External
     if aset.get("pernah_publish"):
-        list_page = AssetBaruListPage(logged_in_internal)
+        # Tunggu server menjawab dulu; pindah halaman terlalu cepat membaca status lama
+        jawaban = [p.response() for p in permintaan]
+        kode = aset["kode"]
         list_page.open()
-        list_page.search_aset(aset["kode"])
-        list_page.hentikan_tayang_bila_aktif(aset["kode"])
-        expect(list_page.publish_switch(aset["kode"])).to_have_attribute(
+        list_page.search_aset(kode)
+        expect(list_page.row_aset(kode)).to_have_attribute("data-row-key", aset["id"])
+        list_page.hentikan_tayang_bila_aktif(kode)
+        # Muat ulang agar yang diperiksa status tersimpan di server
+        list_page.open()
+        list_page.search_aset(kode)
+        expect(list_page.publish_switch(kode)).to_have_attribute(
             "aria-checked", "false"
         )
         katalog = AsetBaruExternalPage(pengunjung)
-        hilang = katalog.cari_sampai(info["project"], aset["kode"], tampil=False)
-        assert hilang, f"{aset['kode']} masih tampil di katalog External"
+        hilang = katalog.cari_sampai(info["project"], kode, tampil=False)
+        assert hilang, f"{kode} masih tampil di katalog External"
+        assert None not in jawaban, f"Hasil publish tidak pasti, cek manual {kode}"
 
 
 class TestE2EAsetBaruTayang:
@@ -106,7 +115,9 @@ class TestE2EAsetBaruTayang:
             ) as pengajuan:
                 form.fill_step_6_fasilitas(data["step_6_fasilitas"])
             assert pengajuan.value.status == 201
-            page.wait_for_url("**/aset-baru/detail/**", timeout=90000)
+            id_baru = pengajuan.value.json()["data"]["id"]
+            aset_dibuat["id"] = id_baru
+            page.wait_for_url(f"**/aset-baru/detail/{id_baru}", timeout=90000)
             breadcrumb = page.get_by_text(re.compile(r"^Detail Aset [A-Z]+-\d+$"))
             expect(breadcrumb).to_be_visible()
             kode = breadcrumb.inner_text().split()[-1]
@@ -115,6 +126,8 @@ class TestE2EAsetBaruTayang:
             expect(page.get_by_text("Unpublished")).to_be_visible()
             approval.open()
             approval.filter_kode(kode)
+            # Kode yang terbaca harus milik ID dari server sebelum aset diproses
+            expect(approval.row_aset(kode)).to_have_attribute("data-row-key", id_baru)
             expect(approval.row_aset(kode)).to_contain_text("Menunggu Verifikasi")
 
         with catatan.langkah(2, page):
@@ -129,11 +142,16 @@ class TestE2EAsetBaruTayang:
         with catatan.langkah(4, page):
             list_page.open()
             list_page.search_aset(kode)
+            expect(list_page.row_aset(kode)).to_have_attribute("data-row-key", id_baru)
             expect(list_page.publish_switch(kode)).to_have_attribute(
                 "aria-checked", "false"
             )
             aset_dibuat["pernah_publish"] = True
-            list_page.toggle_publish(kode)
+            with page.expect_response(
+                f"**/assets/primary/all/{id_baru}/publish"
+            ) as publikasi:
+                list_page.toggle_publish(kode)
+            assert publikasi.value.ok
             expect(page.get_by_text("Aset berhasil dipublikasikan")).to_be_visible()
             expect(list_page.row_aset(kode)).to_contain_text("Aktif (Published)")
 
@@ -159,6 +177,7 @@ class TestE2EAsetBaruTayang:
         with catatan.langkah(6, page, pengunjung):
             list_page.open()
             list_page.search_aset(kode)
+            expect(list_page.row_aset(kode)).to_have_attribute("data-row-key", id_baru)
             list_page.toggle_publish(kode)
             expect(
                 page.get_by_text("Aset berhasil diturunkan dari katalog")
